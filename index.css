@@ -1,0 +1,27 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: black;
+}
+
+#canvas {
+    position: absolute;
+    border: 1px solid white;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.button-container {
+    position: absolute;
+    left: 50%;
+    top: 3%;
+}
+
+.button-container button {
+    background-color: lightblue;
+    width: 5rem;
+    height: 2rem;
+    border-radius: 10px;
+}
