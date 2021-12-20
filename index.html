@@ -6,19 +6,38 @@
     <link rel="stylesheet" href="index.css">
 </head>
 <body>
+    <div id="background">
+    </div>
     <canvas id="canvas"></canvas>
     <div class="button-container top">
-        <button id="rainButton">Regen</button>
-        <button id="bloodButton">'Ketchup' regen</button>
-        <button id="scannerButton">Scanner</button>
-        <button id="backgroundButton">Achtergrond</button>
-
+        <button id="rainButton">Rain</button>
+        <button id="scannerButton">Scan for primary colors</button>
+        <button id="pixelateButton">Pixelate</button>
+        <button id="backgroundButton"><img src="img/light-bulb.svg"></button>
+        <button id="settingsButton"><img src="img/cog.svg"></button>
+        <div id="setting-container">
+            <p class="bold">Rain settings</p>
+            <div class="setting">
+                <p>Color:</p>
+                <input class="colorSelector" id="rainColor" type="color" value="#94BBCA">
+            </div>
+            <p class="bold">Pixelate settings</p>
+            <div class="setting">
+                <p>Bits:</p>
+                <input class="numberSelector" id="bitsInput" type="number" min="4" max="16" value="8">
+            </div>
+        </div>
     </div>
     <div class="button-container bottom">
         <input type="file" id="image" accept="image/png, image/jpeg">
     </div>
+    <div class="button-container side">
+        <button id="oriButton">Ori</button>
+        <button id="billyButton">Billy</button>
+    </div>
 
-    <!-- de module type maakt het mogelijk om andere js files te importen binnen deze file -->
-    <script type="module" src="index.js"></script>
+
+<!-- de module type maakt het mogelijk om andere js files te importen binnen deze file -->
+<script type="module" src="index.js"></script>
 </body>
 </html>

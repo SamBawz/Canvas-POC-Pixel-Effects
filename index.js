@@ -1,32 +1,43 @@
-import oriImage from "/canvaspoc-pixeleffects/image.js";
-//import oriImage from "./image";
+import oriImage from "/canvaspoc-pixeleffects/img/ori.js";
+import billyImage from "/canvaspoc-pixeleffects/img/billy.js";
+
 let showImage = true;
 let backgroundImage = new Image();
 let animationId;
 let particlesArray = [];
 let maxParticles = 5000;
 let mappedImage = [];
+let trailAlpha = 0.05;
+let rainColor = '#94BBCA';
 
 //region setup
 const canvas = document.getElementById('canvas');
 const context = canvas.getContext('2d');
 
-init(oriImage.src);
+init(billyImage.src);
 
 //endregion
 
 function init(newImageSRC) {
-    cancelAnimationFrame(animationId);
+    //Animatie
+    canvas.style.transition = "none";
+    canvas.style.opacity = "0";
+    setTimeout(() => {
+        canvas.style.transition = "1s all ease";
+        canvas.style.opacity = "1";
+    }, 100);
+
+    //Reset
+    trailAlpha = 0.05;
     particlesArray = [];
 
+    //Zet nieuwe achtergrond en map deze
     backgroundImage.src = newImageSRC;
     backgroundImage.onload = function () {
         canvas.height = backgroundImage.height;
         canvas.width = backgroundImage.width;
         mapImage(backgroundImage);
     }
-
-    animate();
 }
 
 //region image mapping
@@ -66,8 +77,8 @@ function mapImage(newImage) {
         //Stop het huidige row in de mappedImage array. Deze heeft nu evenveel rows als de hoogte van de afbeelding in pixels. Elke row bevat evenveel cell objecten als dat de afbeelding breed is in pixels. In elke cell zitten de kleurwaardes
         mappedImage.push(row);
     }
-    console.log(mappedImage);
 }
+
 //endregion
 
 
@@ -84,54 +95,28 @@ function calculateRelativeBrightness(red, green, blue) {
 
 
 //region particles
-class Particle {
-    constructor(isScanner = false, isRain = false, color = 'white') {
-        this.isScanner = isScanner;
-        this.isRain = isRain;
-        this.color = color;
-
+class RainParticle {
+    constructor(color) {
         this.x = Math.random() * canvas.width;
         this.y = 0;
-
+        this.size = Math.random() * 1.5 + 1;
+        this.color = color;
         this.brightness = 0;
         //Velocity is voor random snelheden. Ik bepaal dit vooraf in de properties zodat ik deze niet elke keer hoef te veranderen in de update functie
         this.velocity = Math.random() * 2;
         //Movement bepaald hoeveel pixels de particle per animatie frame beweegt
         this.movement = 0;
-        this.size = Math.random() * 1.5 + 1;
     }
 
     update() {
         //Afgeronde positie waardes zijn nodig om te vergelijken met de mappedImage waardes
         //Zoek door de mappedImage array naar de row, vervolgens naar de column en ten slotte naar de waarde (3rde waarde is brightness)
         this.brightness = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBrightness;
-
-        if (this.isRain) {
-            //Ik wil dat particles langzamer gaan bij hoge brightness. Dit staat nu verkeerd om dus ik draai het met 2.5 (max brightness) - brightness. Velocity voor randomized snelheden.
-            this.movement = (2.5 - this.brightness) + this.velocity;
-        } else if (this.isScanner) {
-            let red = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellRed;
-            let green = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellGreen;
-            let blue = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBlue;
-            this.color = "rgba(" + red + "," + green + "," + blue + "," + this.brightness + ")";
-
-            /*
-            if (red > green && red > blue) {
-                this.color = "red";
-            }
-            else if (green > red && green > blue) {
-                this.color = "green";
-            }
-            else if (blue > red && blue > green) {
-                this.color = "blue";
-            }
-             */
-
-            this.movement = 3;
-        }
-
-
+        //Ik wil dat particles langzamer gaan bij hoge brightness. Dit staat nu verkeerd om dus ik draai het met 2.5 (max brightness) - brightness. Velocity voor randomized snelheden.
+        this.movement = (2.5 - this.brightness) + this.velocity;
         this.y += this.movement;
+
+        //Breng particles terug
         if (this.y >= canvas.height) {
             this.y = 0;
             this.x = Math.random() * canvas.width;
@@ -146,13 +131,78 @@ class Particle {
     }
 }
 
+class ScannerParticle {
+    constructor(x, size, movement) {
+        this.x = x;
+        this.y = 0;
+        this.size = size;
+        this.color = "white";
+        this.brightness = 0;
+        this.movement = movement;
+    }
+
+    update() {
+        this.brightness = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBrightness;
+        let red = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellRed;
+        let green = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellGreen;
+        let blue = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBlue;
+        //this.color = "rgba(" + red + "," + green + "," + blue + "," + this.brightness + ")";
+        if (red > green && red > blue) {
+            this.color = "red";
+        }
+        else if (green > red && green > blue) {
+            this.color = "green";
+        }
+        else if (blue > red && blue > green) {
+            this.color = "blue";
+        }
+        this.y += this.movement;
+
+        //Breng particles terug
+        if (this.y >= canvas.height) {
+            this.y = 0;
+        }
+    }
+
+    draw() {
+        context.beginPath();
+        context.fillStyle = this.color;
+        context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        context.fill();
+    }
+}
+
+class PixelateParticle {
+    constructor(x, y, size) {
+        this.x = x;
+        this.y = y;
+        this.size = size;
+        this.color = "white";
+        this.brightness = 0;
+    }
+
+    update() {
+        this.brightness = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBrightness;
+        let red = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellRed;
+        let green = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellGreen;
+        let blue = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBlue;
+        this.color = "rgba(" + red + "," + green + "," + blue + "," + this.brightness + ")";
+    }
+
+    draw() {
+        context.beginPath();
+        context.fillStyle = this.color;
+        context.rect(this.x, this.y, this.size * 2, this.size * 2);
+        context.fill();
+    }
+}
 //endregion
 
 //region animate
 function animate() {
     animationId = requestAnimationFrame(animate);
     //Deze globalaplha bepaald de trail effects van de particles
-    context.globalAlpha = 0.05;
+    context.globalAlpha = trailAlpha;
     context.fillStyle = 'black';
     context.fillRect(0, 0, canvas.width, canvas.height);
     if (showImage) {
@@ -174,33 +224,64 @@ animate();
 //endregion
 
 //region events
-document.getElementById("backgroundButton").addEventListener("click", () => {
-    showImage = !showImage;
-});
+//Effect knoppen
+document.getElementById("rainColor").addEventListener("change", (e) => {
+    rainColor = e.target.value;
+})
 
 document.getElementById("rainButton").addEventListener("click", () => {
-    startRain('lightblue');
-});
-document.getElementById("bloodButton").addEventListener("click", () => {
-    startRain('darkred');
-});
-
-function startRain(color) {
+    trailAlpha = 0.05;
     particlesArray = [];
     for (let i = 0; i < maxParticles; i++) {
-        particlesArray.push(new Particle(false, true, color));
+        particlesArray.push(new RainParticle(rainColor));
     }
-}
+});
 
-document.getElementById("scannerButton").addEventListener("click", startColor);
-
-function startColor() {
+document.getElementById("scannerButton").addEventListener("click", () => {
+    trailAlpha = 0.01;
     particlesArray = [];
-    for (let i = 0; i < maxParticles; i++) {
-        particlesArray.push(new Particle(true));
+    for (let x = 1; x < canvas.width; x += 1) {
+        particlesArray.push(new ScannerParticle(x, 3, 2));
     }
-}
+});
 
+let intervalPerPixel = 8;
+document.getElementById("pixelateButton").addEventListener("click", () => {
+    trailAlpha = 0.05;
+    particlesArray = [];
+    for (let y = 1; y < canvas.height; y += intervalPerPixel) {
+        for (let x = 1; x < canvas.width; x += intervalPerPixel) {
+            particlesArray.push(new PixelateParticle(x, y, intervalPerPixel));
+        }
+    }
+});
+
+document.getElementById("bitsInput").addEventListener("change", () => {
+    intervalPerPixel = document.getElementById("bitsInput").value;
+    intervalPerPixel = parseInt(intervalPerPixel);
+    console.log(intervalPerPixel);
+});
+
+let backgroundEle = document.getElementById("background");
+document.getElementById("backgroundButton").addEventListener("click", () => {
+    showImage = !showImage;
+    if (showImage) {
+        backgroundEle.style.opacity = "0.7";
+    } else {
+        backgroundEle.style.opacity = "0.2";
+    }
+});
+
+//Andere afbeelding knoppen
+document.getElementById("oriButton").addEventListener("click", () => {
+    init(oriImage.src);
+});
+
+document.getElementById("billyButton").addEventListener("click", () => {
+    init(billyImage.src);
+});
+
+//Afbeelding upload knop
 const inputEle = document.getElementById("image");
 inputEle.addEventListener('change', () => {
     if (inputEle.files.length > 0) {
@@ -212,6 +293,18 @@ inputEle.addEventListener('change', () => {
     }
 });
 
+let settingContainerEle =  document.getElementById("setting-container");
+document.addEventListener("mousemove", (e) => {
+    if (e.target.id === "canvas" || e.target.id === "background") {
+        settingContainerEle.style.opacity = "0";
+        settingContainerEle.style.pointerEvents = "none";
+    }
+})
+
+document.getElementById("settingsButton").addEventListener("click", () => {
+    settingContainerEle.style.opacity = "1";
+    settingContainerEle.style.pointerEvents = "auto";
+})
 //endregion
 
 
