@@ -158,7 +158,6 @@ class ScannerParticle {
         }
         this.y += this.movement;
 
-        //Breng particles terug
         if (this.y >= canvas.height) {
             this.y = 0;
         }
@@ -196,9 +195,131 @@ class PixelateParticle {
         context.fill();
     }
 }
+
+class BlizzardParticle {
+    constructor(color) {
+        this.x = Math.random() * canvas.width;
+        this.y = 0;
+        this.size = Math.random() * 1.5 + 1;
+        this.color = "white";
+        this.brightness = 0;
+        this.xVelocity = Math.random();
+        this.yVelocity = Math.random();
+        this.xMovement = 0;
+        this.yMovement = 0;
+    }
+
+    update() {
+        //Afgeronde positie waardes zijn nodig om te vergelijken met de mappedImage waardes
+        //Zoek door de mappedImage array naar de row, vervolgens naar de column en ten slotte naar de waarde (3rde waarde is brightness)
+        this.brightness = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBrightness;
+        //Ik wil dat particles langzamer gaan bij hoge brightness. Dit staat nu verkeerd om dus ik draai het met 2.5 (max brightness) - brightness. Velocity voor randomized snelheden.
+        this.xMovement = (2.5 - this.brightness);
+        this.yMovement = (2.5 - this.brightness);
+        this.y += this.yMovement;
+        this.x += this.xMovement;
+
+        if (this.y >= canvas.height) {
+            this.y = 0;
+            this.x = Math.random() * canvas.width;
+        }
+        if (this.x >= canvas.width) {
+            this.x = 0;
+            this.y = Math.random() * canvas.height;
+        }
+        if (this.xMovement <= 0 || this.yMovement <= 0) {
+            this.y = 0;
+            this.x = Math.random() * canvas.width;
+        }
+    }
+
+    draw() {
+        context.beginPath();
+        context.fillStyle = this.color;
+        context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        context.fill();
+    }
+}
+
+class CircleParticle {
+    constructor() {
+        this.centerX = canvas.width / 2;
+        this.centerY = canvas.height / 2;
+
+        this.size = Math.random() * 1.5 + 1;
+        this.color = "black";
+        this.brightness = 2.5;
+        this.outOfBounds = true;
+        this.reset = true;
+
+        //this.velocity = Math.random() > 0.5 ? 0.01 : 0.015;
+        this.velocity = Math.random() > 0.5 ? 0.03 : 0.035;
+        //PI * 2 staat gelijk aan 360 graden. Deze waarde zorgt er dus voor dat de particle spawned op een random plek tussen 0 en 360 graden op de cirkel
+        this.radians = Math.random() * Math.PI * 2;
+        //Bepaald de afstand van de particle vanaf het middelpunt van de cirkel. Deze wil ik random hebben
+        canvas.width > canvas.height? this.distanceFromCenter = randomIntFromRange(1, canvas.width) : this.distanceFromCenter = randomIntFromRange(1, canvas.height);
+
+        this.x = this.centerX + Math.cos(this.radians) * this.distanceFromCenter;
+        this.y = this.centerY + Math.sin(this.radians) * this.distanceFromCenter;
+        this.lastPoint = {x: this.x, y: this.y};
+    }
+
+
+    update() {
+        this.lastPoint = {x: this.x, y: this.y};
+        //Update de radians zodat het in een cirkel gaat. Anders wordt het een lijn
+        this.radians += this.velocity;
+        //Update de distanceFromCenter om een vortex effect te maken
+        this.distanceFromCenter-= this.velocity * 100;
+        if(this.distanceFromCenter <= 0) {
+            canvas.width > canvas.height? this.distanceFromCenter = canvas.width : this.distanceFromCenter = canvas.height;
+            //Reset lastpoint naar de huidige positie zodat de lijn niet van het centrum naar de rand van het canvas gaat
+            this.lastPoint = {
+                x: this.centerX + Math.cos(this.radians) * this.distanceFromCenter,
+                y: this.centerY + Math.sin(this.radians) * this.distanceFromCenter
+            };
+            this.reset = true;
+        }
+
+        this.x = this.centerX + Math.cos(this.radians) * this.distanceFromCenter;
+        this.y = this.centerY + Math.sin(this.radians) * this.distanceFromCenter;
+
+        if (this.y >= canvas.height || this.x >= canvas.width || this.y <= 0 || this.x <= 0) {
+            this.outOfBounds = true;
+        }
+        else {
+            this.outOfBounds = false;
+            //Een 25% kans dat kleuren overgenomen worden. Hierdoor worden kleuren meegetrokken in de vortex als een zwart gat distortie effect
+            if (Math.random() > 0.8 || this.reset === true) {
+                let red = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellRed //+ 75;
+                let green = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellGreen;
+                let blue = mappedImage[Math.floor(this.y)][Math.floor(this.x)].cellBlue //+ 75;
+                this.color = "rgba(" + red + "," + green + "," + blue + "," + this.brightness + ")";
+                this.reset = false;
+            }
+
+        }
+    }
+
+    draw() {
+        if (!this.outOfBounds) {
+            context.beginPath();
+            context.strokeStyle = this.color;
+            context.lineWidth = this.size * 2;
+            context.moveTo(this.lastPoint.x, this.lastPoint.y);
+            context.lineTo(this.x, this.y);
+            context.stroke();
+            context.closePath();
+        }
+    }
+}
 //endregion
 
 //region animate
+function randomIntFromRange(min, max) {
+    return Math.floor(Math.random() * (max - min + 1) + min);
+}
+
 function animate() {
     animationId = requestAnimationFrame(animate);
     //Deze globalaplha bepaald de trail effects van de particles
@@ -234,6 +355,15 @@ document.getElementById("rainButton").addEventListener("click", () => {
     particlesArray = [];
     for (let i = 0; i < maxParticles; i++) {
         particlesArray.push(new RainParticle(rainColor));
+    }
+});
+
+document.getElementById("vortexButton").addEventListener("click", () => {
+    trailAlpha = 0.01;
+    particlesArray = [];
+    for (let i = 0; i < maxParticles; i++) {
+        //particlesArray.push(new BlizzardParticle(rainColor));
+        particlesArray.push(new CircleParticle());
     }
 });
 
