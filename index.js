@@ -58,7 +58,6 @@ function mapImage(newImage) {
 
         //Loop door alle horizontale colums IN ELKE ROW (dus loop door elke pixel)
         for (let x = 0; x < canvas.width; x++) {
-            //https://youtu.be/RCVxXgJ8xSk?t=1284 voor de logica achter het formateren
             //In essentie ga je door alle pixels in stappen van 4 (omdat er 4 waardes zijn die rgba opmaken). De posities van variabelen na 'red' worden steeds met 1 opgeteld.
             const red = pixels.data[(y * 4 * pixels.width) + (x * 4)];
             const green = pixels.data[(y * 4 * pixels.width) + (x * 4 + 1)];
