@@ -1,5 +1,5 @@
-import oriImage from "/canvaspoc-pixeleffects/img/ori.js";
-import billyImage from "/canvaspoc-pixeleffects/img/billy.js";
+import oriImage from "../canvaspoc-pixeleffects/img/ori.js";
+import billyImage from "../canvaspoc-pixeleffects/img/billy.js";
 
 let showImage = true;
 let backgroundImage = new Image();
